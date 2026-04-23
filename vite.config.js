@@ -8,7 +8,7 @@ export default defineConfig({
       userscript: {
         name: '齐大教务助手',
         namespace: 'https://greasyfork.org/users/737539',
-        version: '2.6.0',
+        version: '2.7.1',
         description: '集成抢课功能与教学评估功能，一体化教务助手',
         author: '忘忧',
         icon: 'https://xyh.qqhru.edu.cn/favicon.ico',

@@ -127,7 +127,7 @@ function registerKeyboardShortcuts() {
 // ================================================================
 function checkForUpdate() {
     try {
-        const currentVersion = '2.6.0';
+        const currentVersion = '2.7.1';
         const lastCheckKey = 'lastUpdateCheck';
         const lastCheck = EducationHelper.Storage.get(lastCheckKey, 0);
         const now = Date.now();

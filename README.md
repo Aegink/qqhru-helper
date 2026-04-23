@@ -3,7 +3,7 @@
 > 齐齐哈尔大学教务系统增强油猴脚本 — 模块化工程版
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-2.6.0-green.svg)](package.json)
+[![Version](https://img.shields.io/badge/version-2.7.1-green.svg)](package.json)
 [![Tampermonkey](https://img.shields.io/badge/Tampermonkey-compatible-brightgreen.svg)](https://www.tampermonkey.net/)
 [![ScriptCat](https://img.shields.io/badge/脚本猫-安装脚本-orange.svg)](https://scriptcat.org/zh-CN/script-show-page/3312)
 

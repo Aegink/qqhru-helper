@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         齐大教务助手
 // @namespace    https://greasyfork.org/users/737539
-// @version      2.6.0
+// @version      2.7.1
 // @author       忘忧
 // @description  集成抢课功能与教学评估功能，一体化教务助手
 // @license      MIT
@@ -4619,7 +4619,7 @@
   }
   function checkForUpdate() {
     try {
-      const currentVersion = "2.6.0";
+      const currentVersion = "2.7.1";
       const lastCheckKey = "lastUpdateCheck";
       const lastCheck = EducationHelper.Storage.get(lastCheckKey, 0);
       const now = Date.now();
