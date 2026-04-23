@@ -24,8 +24,8 @@ export default defineConfig({
           'GM_deleteValue',
           'GM_notification',
         ],
-        updateURL: 'https://scriptcat.org/zh-CN/script-show-page/3312.meta.js',
-        downloadURL: 'https://scriptcat.org/zh-CN/script-show-page/3312.user.js',
+        updateURL: 'https://scriptcat.org/scripts/code/3312/%E9%BD%90%E5%A4%A7%E6%95%99%E5%8A%A1%E5%8A%A9%E6%89%8B.user.js',
+        downloadURL: 'https://scriptcat.org/scripts/code/3312/%E9%BD%90%E5%A4%A7%E6%95%99%E5%8A%A1%E5%8A%A9%E6%89%8B.user.js',
       },
       build: {
         // 构建产物与原脚本兼容
