@@ -4,7 +4,7 @@
 
 ## 报告问题
 
-1. 在 [Issues](https://github.com/your-username/qqhru-helper/issues) 中搜索是否已有相同问题。
+1. 在 [Issues](https://github.com/Aegink/qqhru-helper/issues) 中搜索是否已有相同问题。
 2. 如果没有，创建新 Issue，请包含：
    - 浏览器及油猴扩展版本
    - 脚本版本号（面板标题栏显示）

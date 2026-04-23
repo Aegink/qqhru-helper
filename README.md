@@ -5,6 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Version](https://img.shields.io/badge/version-2.6.0-green.svg)](package.json)
 [![Tampermonkey](https://img.shields.io/badge/Tampermonkey-compatible-brightgreen.svg)](https://www.tampermonkey.net/)
+[![ScriptCat](https://img.shields.io/badge/脚本猫-安装脚本-orange.svg)](https://scriptcat.org/zh-CN/script-show-page/3312)
 
 ## 功能概览
 
@@ -28,7 +29,7 @@
 
 ```bash
 # 克隆仓库
-git clone https://github.com/your-username/qqhru-helper.git
+git clone https://github.com/Aegink/qqhru-helper.git
 cd qqhru-helper
 
 # 安装依赖

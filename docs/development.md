@@ -16,7 +16,7 @@
 ### 安装
 
 ```bash
-git clone https://github.com/your-username/qqhru-helper.git
+git clone https://github.com/Aegink/qqhru-helper.git
 cd qqhru-helper
 npm install
 ```
