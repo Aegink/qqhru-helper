@@ -24,8 +24,8 @@ export default defineConfig({
           'GM_deleteValue',
           'GM_notification',
         ],
-        updateURL: 'https://greasyfork.org/scripts/users/737539/齐大教务助手.meta.js',
-        downloadURL: 'https://greasyfork.org/scripts/users/737539/齐大教务助手.user.js',
+        updateURL: 'https://scriptcat.org/zh-CN/script-show-page/3312.meta.js',
+        downloadURL: 'https://scriptcat.org/zh-CN/script-show-page/3312.user.js',
       },
       build: {
         // 构建产物与原脚本兼容

@@ -6,8 +6,8 @@
 // @description  集成抢课功能与教学评估功能，一体化教务助手
 // @license      MIT
 // @icon         https://xyh.qqhru.edu.cn/favicon.ico
-// @downloadURL  https://greasyfork.org/scripts/users/737539/齐大教务助手.user.js
-// @updateURL    https://greasyfork.org/scripts/users/737539/齐大教务助手.meta.js
+// @downloadURL  https://scriptcat.org/zh-CN/script-show-page/3312.user.js
+// @updateURL    https://scriptcat.org/zh-CN/script-show-page/3312.meta.js
 // @match        http://111.43.36.164/*
 // @match        http://172.20.139.153:7700/*
 // @match        https://172-20-139-153-7700.webvpn.qqhru.edu.cn/*
