@@ -11,10 +11,12 @@
 // @match        http://111.43.36.164/*
 // @match        http://172.20.139.153:7700/*
 // @match        https://172-20-139-153-7700.webvpn.qqhru.edu.cn/*
+// @connect      scriptcat.org
 // @grant        GM_deleteValue
 // @grant        GM_getValue
 // @grant        GM_notification
 // @grant        GM_setValue
+// @grant        GM_xmlhttpRequest
 // ==/UserScript==
 
 (function () {
@@ -333,38 +335,24 @@
     // 从localStorage加载设置
     loadSavedSettings: function() {
       try {
-        const storedSettings = EducationHelper.Storage.get("settings", {});
-        if (storedSettings.autoMode === true) {
+        const stored = EducationHelper.Storage.get("settings", {});
+        if (stored.autoMode === true) {
           this.state.autoMode = true;
           console.log("[检测] 从localStorage检测到全自动模式已启用");
         }
-        if (typeof storedSettings.autoClickEvaluationEnabled === "boolean") {
-          this.state.autoClickEvaluationEnabled = storedSettings.autoClickEvaluationEnabled;
-        }
-        if (typeof storedSettings.autoSubmitEnabled === "boolean") {
-          this.state.autoSubmitEnabled = storedSettings.autoSubmitEnabled;
-        }
-        if (typeof storedSettings.dryRunMode === "boolean") {
-          this.state.dryRunMode = storedSettings.dryRunMode;
-        }
-        if (typeof storedSettings.debugMode === "boolean") {
-          this.state.debugMode = storedSettings.debugMode;
-        }
-        if (typeof storedSettings.uiFollowPage === "boolean") {
-          this.state.uiFollowPage = storedSettings.uiFollowPage;
-        }
-        if (storedSettings.panelPosition) {
-          this.state.panelPosition = storedSettings.panelPosition;
-        }
-        if (storedSettings.evaluationComment) {
-          this.content.evaluationComment = storedSettings.evaluationComment;
-        }
-        if (typeof storedSettings.useRandomTemplate === "boolean") {
-          this.content.useRandomTemplate = storedSettings.useRandomTemplate;
-        }
-        if (storedSettings.selectedOption) {
-          this.state.selectedOption = storedSettings.selectedOption;
-        }
+        [
+          [this.state, "autoClickEvaluationEnabled"],
+          [this.state, "autoSubmitEnabled"],
+          [this.state, "dryRunMode"],
+          [this.state, "debugMode"],
+          [this.state, "uiFollowPage"],
+          [this.content, "useRandomTemplate"]
+        ].forEach(([target, key]) => {
+          if (typeof stored[key] === "boolean") target[key] = stored[key];
+        });
+        if (stored.panelPosition) this.state.panelPosition = stored.panelPosition;
+        if (stored.evaluationComment) this.content.evaluationComment = stored.evaluationComment;
+        if (stored.selectedOption) this.state.selectedOption = stored.selectedOption;
       } catch (e) {
         console.warn("[警告] 读取设置失败:", e);
       }
@@ -1446,7 +1434,7 @@
       return '<details class="ui-disclosure"><summary>更多设置</summary><div class="ui-disclosure-body" style="padding-bottom: 0;"><div style="margin-bottom: 10px;"><div style="font-size: 12px; font-weight: 600; color: var(--helper-text); margin-bottom: 6px;">评估默认选项</div><div style="display: flex; gap: 6px;">' + ["A", "B", "C"].map(function(v) {
         var active = cfg.state.selectedOption === v;
         return '<label style="flex:1; display:flex; align-items:center; justify-content:center; padding:6px 0; border-radius:8px; cursor:pointer; font-size:13px; font-weight:600; background:' + (active ? "var(--helper-primary-soft)" : "var(--helper-surface)") + "; color:" + (active ? "var(--helper-primary)" : "var(--helper-muted)") + "; border:1px solid " + (active ? "#cfe0ff" : "var(--helper-border)") + ';"><input type="radio" name="globalOption" value="' + v + '"' + (active ? " checked" : "") + ' style="display:none;">' + v + "</label>";
-      }).join("") + '</div></div><div style="margin-bottom: 10px;"><div style="font-size: 12px; font-weight: 600; color: var(--helper-text); margin-bottom: 6px;">评语内容</div><textarea id="globalEvalComment" class="ui-input" style="width:100%; height:60px; resize:vertical; font-size:12px; line-height:1.5; padding:6px 8px;" placeholder="输入默认评语...">' + esc(cfg.content.evaluationComment) + '</textarea></div><div style="margin-bottom: 10px;">' + this._settingsCheckbox("globalUseRandom", "随机评语模板", cfg.content.useRandomTemplate) + this._settingsCheckbox("globalDryRun", "演练模式（只识别，不操作）", cfg.state.dryRunMode) + this._settingsCheckbox("globalAutoSubmit", "自动提交评价", cfg.state.autoSubmitEnabled) + this._settingsCheckbox("debugMode", "调试模式", cfg.state.debugMode) + '</div><div style="display: flex; gap: 8px; margin-bottom: 10px; padding: 0 2px;"><button id="exportSettings" class="ui-button" style="flex: 1; padding: 8px 10px; font-size: 13px; margin: 0;">导出设置</button><button id="importSettings" class="ui-button" style="flex: 1; padding: 8px 10px; font-size: 13px; margin: 0; background: var(--helper-surface); color: var(--helper-text); border: 1px solid var(--helper-border);">导入设置</button><input type="file" id="importSettingsFile" accept=".json" style="display: none;"></div><div style="padding: 0 2px 8px; font-size: 11px; color: var(--helper-muted); line-height: 1.5;">快捷键：Ctrl+Shift+H 显示/隐藏 · Ctrl+Shift+S 启停自动 · Esc 取消</div></div><div id="debugInfo" class="ui-panel" style="max-height: 180px;display:' + (cfg.state.debugMode ? "block" : "none") + ';background: #F8FAFC; border: 1px solid #DEE2E6; margin: 0 10px 10px;"><div class="ui-panel-title" style="color: #6C757D;">调试信息</div><div id="debugContent" style="font-size:13px; color:#6C757D; font-family:monospace; line-height:1.4;"><div style="padding: 8px 0; color: #166534;">调试模式已启用</div></div></div></details>';
+      }).join("") + '</div></div><div style="margin-bottom: 10px;"><div style="font-size: 12px; font-weight: 600; color: var(--helper-text); margin-bottom: 6px;">评语内容</div><textarea id="globalEvalComment" class="ui-input" style="width:100%; height:60px; resize:vertical; font-size:12px; line-height:1.5; padding:6px 8px;" placeholder="输入默认评语...">' + esc(cfg.content.evaluationComment) + '</textarea></div><div style="margin-bottom: 10px;">' + this._settingsCheckbox("globalUseRandom", "随机评语模板", cfg.content.useRandomTemplate) + this._settingsCheckbox("globalDryRun", "演练模式（只识别，不操作）", cfg.state.dryRunMode) + this._settingsCheckbox("globalAutoSubmit", "自动提交评价", cfg.state.autoSubmitEnabled) + this._settingsCheckbox("debugMode", "调试模式", cfg.state.debugMode) + '</div><div style="display: flex; gap: 8px; margin-bottom: 10px; padding: 0 2px;"><button id="exportSettings" class="ui-button" style="flex: 1; padding: 8px 10px; font-size: 13px; margin: 0;">导出设置</button><button id="importSettings" class="ui-button" style="flex: 1; padding: 8px 10px; font-size: 13px; margin: 0; background: var(--helper-surface); color: var(--helper-text); border: 1px solid var(--helper-border);">导入设置</button><input type="file" id="importSettingsFile" accept=".json" style="display: none;"></div><div style="padding: 0 2px 8px; font-size: 11px; color: var(--helper-muted); line-height: 1.5;">快捷键：Ctrl+Shift+H 显示/隐藏 · Ctrl+Shift+S 启停自动 · Esc 取消</div></div><div id="debugInfo" class="ui-panel" style="max-height: 180px;display:' + (cfg.state.debugMode ? "block" : "none") + ';background: #F8FAFC; border: 1px solid #DEE2E6; margin: 0 10px 10px;"><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;"><div class="ui-panel-title" style="color: #6C757D; margin-bottom:0;">调试信息</div><button id="exportLogs" style="font-size:11px; padding:2px 8px; border-radius:6px; border:1px solid var(--helper-border); background:var(--helper-surface); color:var(--helper-muted); cursor:pointer;">导出日志</button></div><div id="debugContent" style="font-size:13px; color:#6C757D; font-family:monospace; line-height:1.4;"><div style="padding: 8px 0; color: #166534;">调试模式已启用</div></div></div></details>';
     },
     _settingsCheckbox: function(id, label, checked) {
       return '<div class="ui-checkbox-container compact" style="margin-bottom: 6px;"><input type="checkbox" id="' + id + '" class="ui-checkbox"' + (checked ? " checked" : "") + '><label for="' + id + '" class="ui-label" style="display: inline; margin: 0; font-size: 13px;">' + label + "</label></div>";
@@ -1567,6 +1555,22 @@
           event.target.value = "";
         });
       }
+      var exportLogsEl = document.getElementById("exportLogs");
+      if (exportLogsEl) {
+        exportLogsEl.addEventListener("click", function() {
+          var debugContent = document.getElementById("debugContent");
+          var logText = debugContent ? debugContent.innerText : "无日志内容";
+          var header = "齐大教务助手 调试日志\n导出时间: " + (/* @__PURE__ */ new Date()).toLocaleString() + "\n页面URL: " + window.location.href + "\n版本: 2.7.1\n========================================\n\n";
+          var blob = new Blob([header + logText], { type: "text/plain;charset=utf-8" });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url;
+          a.download = "齐大教务助手_日志_" + (/* @__PURE__ */ new Date()).toISOString().slice(0, 10) + ".txt";
+          a.click();
+          URL.revokeObjectURL(url);
+          EducationHelper.UI.showMessage("日志已导出", "success", 2e3);
+        });
+      }
     },
     // 创建UI界面
     create: function() {
@@ -1583,16 +1587,8 @@
       this.elements.container.style.position = EducationHelper.Config.state.uiFollowPage ? "fixed" : "absolute";
       this.elements.container.style.top = "20px";
       this.elements.container.style.right = "20px";
-      this.elements.container.style.width = "300px";
-      this.elements.container.style.backgroundColor = "#FFFFFF";
-      this.elements.container.style.border = "1px solid #DBE3EC";
       this.elements.container.style.padding = "0";
       this.elements.container.style.zIndex = "9999";
-      this.elements.container.style.boxShadow = "0 10px 24px rgba(15, 23, 42, 0.08)";
-      this.elements.container.style.borderRadius = "14px";
-      this.elements.container.style.fontFamily = '"Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
-      this.elements.container.style.backdropFilter = "none";
-      this.elements.container.style.webkitBackdropFilter = "none";
       this.elements.container.style.overflow = "hidden";
       if (EducationHelper.Config.state.panelPosition) {
         this.elements.container.style.left = `${EducationHelper.Config.state.panelPosition.left}px`;
@@ -3769,7 +3765,8 @@
   EducationHelper.ScheduleEnhancer = {
     _degradeWarning: "",
     // 多选择器降级查找课程 div
-    _findCourseDivs: function() {
+    _findCourseDivs: function(root) {
+      root = root || document;
       const selectors = [
         "#courseTableBody .class_div",
         ".table-course-detail .class_div",
@@ -3777,7 +3774,7 @@
         ".class_div"
       ];
       for (const sel of selectors) {
-        const found = document.querySelectorAll(sel);
+        const found = root.querySelectorAll(sel);
         if (found.length > 0) {
           EducationHelper.Logger.debug("课表课程块匹配选择器: " + sel + "，共 " + found.length + " 个");
           return found;
@@ -3824,9 +3821,9 @@
       const period = match ? parseInt(match[2]) : 0;
       return { name, codeInfo, teacher, weeks, periods, location, weekday, period };
     },
-    parseCourses: function() {
+    parseCourses: function(root) {
       this._degradeWarning = "";
-      const divs = this._findCourseDivs();
+      const divs = this._findCourseDivs(root);
       if (!divs) {
         this._degradeWarning = "⚠️ 未找到课表课程元素。页面结构可能已更新，请联系脚本开发者。";
         EducationHelper.Logger.error("课表选择器全部失败");
@@ -3989,84 +3986,22 @@
       }).then(function(html) {
         var parser = new DOMParser();
         var doc = parser.parseFromString(html, "text/html");
-        var result = { summary: {}, groups: [] };
         var sel = EducationHelper.Config.selectors;
-        var pat = EducationHelper.Config.patterns;
-        var tabOne = doc.querySelector(sel.planTabOne);
-        if (tabOne) {
-          tabOne.querySelectorAll(sel.planInfobox).forEach(function(box) {
-            var numEl = box.querySelector(sel.planInfoboxNum);
-            var labelEl = box.querySelector(sel.planInfoboxLabel);
-            if (numEl && labelEl) {
-              result.summary[labelEl.textContent.trim()] = numEl.textContent.trim();
-            }
-            var percentEl = box.querySelector(sel.planInfoboxPercent);
-            var pctLabel = box.querySelector(sel.planInfoboxPercentLabel);
-            if (percentEl && pctLabel) {
-              result.summary[pctLabel.textContent.trim()] = percentEl.textContent.trim();
-            }
-          });
-          tabOne.querySelectorAll(sel.planInfoboxSmall).forEach(function(box) {
-            var numEl = box.querySelector(sel.planInfoboxNum);
-            var labelEls = box.querySelectorAll(sel.planInfoboxLabel);
-            var percentEl = box.querySelector(sel.planInfoboxPercent);
-            if (numEl && labelEls.length > 0) {
-              var label = Array.from(labelEls).map(function(el) {
-                return el.textContent.trim();
-              }).join("");
-              result.summary[label] = numEl.textContent.trim();
-            }
-            if (percentEl && labelEls.length > 0) {
-              var pLabel = Array.from(labelEls).map(function(el) {
-                return el.textContent.trim();
-              }).join("");
-              result.summary[pLabel] = percentEl.textContent.trim();
-            }
-          });
-        }
+        var result = { summary: {}, groups: [] };
+        result.summary = EducationHelper.PlanCompletion._parseSummary(doc);
         try {
-          var parseGroup = function(rawHtml, plainText) {
-            if (plainText.indexOf(pat.groupKeyword) === -1) return null;
-            var isCompleted = rawHtml.indexOf(pat.completedIcon) !== -1;
-            var nameM = plainText.match(pat.groupName);
-            var minM = plainText.match(pat.minCredit);
-            var passM = plainText.match(pat.passedCredit);
-            var failM = plainText.match(pat.failedCourses);
-            var missM = plainText.match(pat.missingCourses);
-            return {
-              name: nameM ? nameM[1].trim() : plainText,
-              completed: isCompleted,
-              minCredit: minM ? parseFloat(minM[1]) : 0,
-              passedCredit: passM ? parseFloat(passM[1]) : 0,
-              failedCourses: failM ? parseInt(failM[1]) : 0,
-              missingCourses: missM ? parseInt(missM[1]) : 0
-            };
-          };
           var nodeSpans = doc.querySelectorAll(sel.planTreeNodes);
           if (nodeSpans.length > 0) {
             EducationHelper.Logger.debug("DOM 方式提取到 " + nodeSpans.length + " 个节点");
             nodeSpans.forEach(function(span) {
-              var g = parseGroup(span.innerHTML, span.textContent.trim());
+              var g = EducationHelper.PlanCompletion._parseGroupNode(span);
               if (g) result.groups.push(g);
             });
           }
           if (result.groups.length === 0) {
             EducationHelper.Logger.debug("DOM 无节点，尝试正则提取...");
-            var nameBlockRegex = /"name"\s*:\s*"((?:[^"\\]|\\[\s\S])*)"/g;
-            var nameMatch;
-            var rawNames = [];
-            while ((nameMatch = nameBlockRegex.exec(html)) !== null) {
-              if (nameMatch[1].indexOf(pat.groupKeyword) !== -1) {
-                rawNames.push(nameMatch[1]);
-              }
-            }
-            EducationHelper.Logger.debug("正则提取到 " + rawNames.length + " 个课组节点");
-            rawNames.forEach(function(raw) {
-              var decoded = raw.replace(/\\(.)/g, "$1");
-              var text = decoded.replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").trim();
-              var g = parseGroup(decoded, text);
-              if (g) result.groups.push(g);
-            });
+            result.groups = EducationHelper.PlanCompletion._parseGroupsFromHtml(html);
+            EducationHelper.Logger.debug("正则提取到 " + result.groups.length + " 个课组节点");
           }
           EducationHelper.Logger.debug("最终解析出 " + result.groups.length + " 个课组");
         } catch (e) {
@@ -4140,81 +4075,26 @@
       return html;
     },
     _fetchTodaySchedule: function(callback) {
-      const self = this;
-      const baseUrl = window.location.origin;
-      const url = baseUrl + EducationHelper.Config.urls.schedule;
-      const today = this._getTodayWeekday();
+      var self = this;
+      var baseUrl = window.location.origin;
+      var url = baseUrl + EducationHelper.Config.urls.schedule;
+      var today = this._getTodayWeekday();
       EducationHelper.Logger.action("正在获取今日课表...");
       fetch(url, { credentials: "same-origin" }).then(function(resp) {
         if (!resp.ok) throw new Error("HTTP " + resp.status);
         return resp.text();
       }).then(function(html) {
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(html, "text/html");
-        const selectors = ["#courseTableBody .class_div", ".table-course-detail .class_div", "table .class_div", ".class_div"];
-        let divs = null;
-        for (const sel of selectors) {
-          const found = doc.querySelectorAll(sel);
-          if (found.length > 0) {
-            divs = found;
-            break;
-          }
-        }
-        if (!divs || divs.length === 0) {
-          self._scheduleError = "课表页未返回课程数据";
-          callback([]);
-          return;
-        }
-        const todayCourses = [];
-        divs.forEach(function(div) {
-          const td = div.closest("td");
-          const tdId = td ? td.id : "";
-          const match = tdId.match(/(\d+)[_\-](\d+)/);
-          const weekday = match ? parseInt(match[1]) : 0;
-          const period = match ? parseInt(match[2]) : 0;
-          if (weekday !== today) return;
-          let name = "";
-          const kcmEl = div.querySelector('[class*="kcm"]');
-          if (kcmEl) {
-            name = kcmEl.textContent.trim();
-          } else {
-            const allEls = div.querySelectorAll("p, div, span");
-            for (const el of allEls) {
-              const t = el.textContent.trim();
-              if (t && !el.className.includes("gray") && t.length > 1) {
-                name = t;
-                break;
-              }
-            }
-          }
-          let location = "";
-          const jxlEl = div.querySelector('[class*="jxl"]');
-          if (jxlEl) {
-            location = jxlEl.textContent.trim();
-          } else {
-            const grayPs = div.querySelectorAll('[class*="gray"], [class*="kcb_p"]');
-            for (const p of grayPs) {
-              const t = p.textContent.trim();
-              if (/楼|教室|实验|机房/.test(t)) {
-                location = t;
-                break;
-              }
-            }
-          }
-          let periods = "";
-          const grayAll = div.querySelectorAll('[class*="gray"], [class*="kcb_p"]');
-          for (const p of grayAll) {
-            const t = p.textContent.trim();
-            if (/节$|^\d+-\d+节/.test(t)) {
-              periods = t;
-              break;
-            }
-          }
-          todayCourses.push({ name, location, periods, period });
-        });
-        todayCourses.sort(function(a, b) {
+        var parser = new DOMParser();
+        var doc = parser.parseFromString(html, "text/html");
+        var allCourses = EducationHelper.ScheduleEnhancer.parseCourses(doc);
+        var todayCourses = allCourses.filter(function(c) {
+          return c.weekday === today;
+        }).sort(function(a, b) {
           return a.period - b.period;
         });
+        if (allCourses.length === 0) {
+          self._scheduleError = "课表页未返回课程数据";
+        }
         EducationHelper.Logger.success("今日课程获取完成，共 " + todayCourses.length + " 门");
         callback(todayCourses);
       }).catch(function(err) {
@@ -4344,67 +4224,100 @@
   EducationHelper.PlanCompletion = {
     _degradeWarning: "",
     _data: null,
+    // 从文档中解析培养方案摘要信息（Homepage 也会复用）
+    _parseSummary: function(doc) {
+      var summary = {};
+      var sel = EducationHelper.Config.selectors;
+      var tabOne = doc.querySelector(sel.planTabOne);
+      if (!tabOne) return summary;
+      tabOne.querySelectorAll(sel.planInfobox).forEach(function(box) {
+        var numEl = box.querySelector(sel.planInfoboxNum);
+        var labelEl = box.querySelector(sel.planInfoboxLabel);
+        if (numEl && labelEl) {
+          summary[labelEl.textContent.trim()] = numEl.textContent.trim();
+        }
+        var percentEl = box.querySelector(sel.planInfoboxPercent);
+        var pctLabel = box.querySelector(sel.planInfoboxPercentLabel);
+        if (percentEl && pctLabel) {
+          summary[pctLabel.textContent.trim()] = percentEl.textContent.trim();
+        }
+      });
+      tabOne.querySelectorAll(sel.planInfoboxSmall).forEach(function(box) {
+        var numEl = box.querySelector(sel.planInfoboxNum);
+        var labelEls = box.querySelectorAll(sel.planInfoboxLabel);
+        var percentEl = box.querySelector(sel.planInfoboxPercent);
+        if (numEl && labelEls.length > 0) {
+          var label = Array.from(labelEls).map(function(el) {
+            return el.textContent.trim();
+          }).join("");
+          summary[label] = numEl.textContent.trim();
+        }
+        if (percentEl && labelEls.length > 0) {
+          var pLabel = Array.from(labelEls).map(function(el) {
+            return el.textContent.trim();
+          }).join("");
+          summary[pLabel] = percentEl.textContent.trim();
+        }
+      });
+      return summary;
+    },
+    // 从单个课组节点解析基础信息（Homepage 也会复用）
+    _parseGroupNode: function(span) {
+      var pat = EducationHelper.Config.patterns;
+      var html = span.innerHTML;
+      var text = span.textContent.trim();
+      if (text.indexOf(pat.groupKeyword) === -1) return null;
+      var isCompleted = html.indexOf(pat.completedIcon) !== -1;
+      var nameM = text.match(pat.groupName);
+      var minM = text.match(pat.minCredit);
+      var passM = text.match(pat.passedCredit);
+      var failM = text.match(pat.failedCourses);
+      var missM = text.match(pat.missingCourses);
+      return {
+        name: nameM ? nameM[1].trim() : text,
+        completed: isCompleted,
+        minCredit: minM ? parseFloat(minM[1]) : 0,
+        passedCredit: passM ? parseFloat(passM[1]) : 0,
+        failedCourses: failM ? parseInt(failM[1]) : 0,
+        missingCourses: missM ? parseInt(missM[1]) : 0
+      };
+    },
+    // 从 HTML 原文中正则提取课组（DOM 无节点时的兜底，Homepage 也会复用）
+    _parseGroupsFromHtml: function(html) {
+      var self = this;
+      var pat = EducationHelper.Config.patterns;
+      var groups = [];
+      var nameBlockRegex = /"name"\s*:\s*"((?:[^"\\]|\\[\s\S])*)"/g;
+      var nameMatch;
+      while ((nameMatch = nameBlockRegex.exec(html)) !== null) {
+        if (nameMatch[1].indexOf(pat.groupKeyword) !== -1) {
+          var raw = nameMatch[1];
+          var decoded = raw.replace(/\\(.)/g, "$1");
+          var text = decoded.replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").trim();
+          var g = self._parseGroupNode({ innerHTML: decoded, textContent: text });
+          if (g) groups.push(g);
+        }
+      }
+      return groups;
+    },
     // 从页面 DOM 抓取培养方案数据
     scrapeData: function() {
       this._degradeWarning = "";
       var data = { summary: {}, groups: [] };
+      data.summary = this._parseSummary(document);
       var sel = EducationHelper.Config.selectors;
-      var pat = EducationHelper.Config.patterns;
-      var tabOne = document.querySelector(sel.planTabOne);
-      if (tabOne) {
-        tabOne.querySelectorAll(sel.planInfobox).forEach(function(box) {
-          var numEl = box.querySelector(sel.planInfoboxNum);
-          var labelEl = box.querySelector(sel.planInfoboxLabel);
-          if (numEl && labelEl) {
-            data.summary[labelEl.textContent.trim()] = numEl.textContent.trim();
-          }
-          var percentEl = box.querySelector(sel.planInfoboxPercent);
-          var pctLabel = box.querySelector(sel.planInfoboxPercentLabel);
-          if (percentEl && pctLabel) {
-            data.summary[pctLabel.textContent.trim()] = percentEl.textContent.trim();
-          }
-        });
-        tabOne.querySelectorAll(sel.planInfoboxSmall).forEach(function(box) {
-          var numEl = box.querySelector(sel.planInfoboxNum);
-          var labelEls = box.querySelectorAll(sel.planInfoboxLabel);
-          var percentEl = box.querySelector(sel.planInfoboxPercent);
-          if (numEl && labelEls.length > 0) {
-            var label = Array.from(labelEls).map(function(el) {
-              return el.textContent.trim();
-            }).join("");
-            data.summary[label] = numEl.textContent.trim();
-          }
-          if (percentEl && labelEls.length > 0) {
-            var pLabel = Array.from(labelEls).map(function(el) {
-              return el.textContent.trim();
-            }).join("");
-            data.summary[pLabel] = percentEl.textContent.trim();
-          }
-        });
-      }
+      var self = this;
       var treeNodes = document.querySelectorAll(sel.planTreeRootNodes);
       treeNodes.forEach(function(span) {
-        var html = span.innerHTML;
-        var text = span.textContent.trim();
-        var isCompleted = html.indexOf(pat.completedIcon) !== -1;
-        var nameMatch = text.match(pat.groupName);
-        var name = nameMatch ? nameMatch[1].trim() : text;
-        var minCreditMatch = text.match(pat.minCredit);
-        var passedCreditMatch = text.match(pat.passedCredit);
-        var totalCourseMatch = text.match(/已修课程门数[：:]?(\d+)/);
-        var passedCourseMatch = text.match(/已及格课程门数[：:]?(\d+)/);
-        var failedCourseMatch = text.match(pat.failedCourses);
-        var missingMatch = text.match(pat.missingCourses);
-        data.groups.push({
-          name,
-          completed: isCompleted,
-          minCredit: minCreditMatch ? parseFloat(minCreditMatch[1]) : 0,
-          passedCredit: passedCreditMatch ? parseFloat(passedCreditMatch[1]) : 0,
-          totalCourses: totalCourseMatch ? parseInt(totalCourseMatch[1]) : 0,
-          passedCourses: passedCourseMatch ? parseInt(passedCourseMatch[1]) : 0,
-          failedCourses: failedCourseMatch ? parseInt(failedCourseMatch[1]) : 0,
-          missingCourses: missingMatch ? parseInt(missingMatch[1]) : 0
-        });
+        var g = self._parseGroupNode(span);
+        if (g) {
+          var text = span.textContent.trim();
+          var totalCourseMatch = text.match(/已修课程门数[：:]?(\d+)/);
+          var passedCourseMatch = text.match(/已及格课程门数[：:]?(\d+)/);
+          g.totalCourses = totalCourseMatch ? parseInt(totalCourseMatch[1]) : 0;
+          g.passedCourses = passedCourseMatch ? parseInt(passedCourseMatch[1]) : 0;
+          data.groups.push(g);
+        }
       });
       if (data.groups.length === 0) {
         this._degradeWarning = "⚠️ 未找到培养方案课组数据。页面可能尚未加载完成或结构已变更。";
@@ -4617,6 +4530,17 @@
       }
     });
   }
+  function compareVersions(a, b) {
+    const pa = a.split(".").map(Number);
+    const pb = b.split(".").map(Number);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+      const na = pa[i] || 0;
+      const nb = pb[i] || 0;
+      if (na > nb) return 1;
+      if (na < nb) return -1;
+    }
+    return 0;
+  }
   function checkForUpdate() {
     try {
       const currentVersion = "2.7.1";
@@ -4626,47 +4550,59 @@
       if (now - lastCheck < 864e5) return;
       EducationHelper.Storage.set(lastCheckKey, now);
       EducationHelper.Logger.debug("检查更新中...");
+      if (typeof GM_xmlhttpRequest !== "function") {
+        EducationHelper.Logger.debug("GM_xmlhttpRequest 不可用，跳过更新检查");
+        return;
+      }
+      GM_xmlhttpRequest({
+        method: "GET",
+        url: "https://scriptcat.org/scripts/code/3312/%E9%BD%90%E5%A4%A7%E6%95%99%E5%8A%A1%E5%8A%A9%E6%89%8B.user.js",
+        headers: { "Cache-Control": "no-cache" },
+        onload: function(response) {
+          try {
+            const match = response.responseText.match(/@version\s+(\S+)/);
+            if (!match) return;
+            const remoteVersion = match[1];
+            if (compareVersions(remoteVersion, currentVersion) > 0) {
+              EducationHelper.Logger.info("发现新版本: v" + remoteVersion);
+              EducationHelper.Notification.send(
+                "发现新版本",
+                "当前 v" + currentVersion + " → 最新 v" + remoteVersion,
+                { timeout: 1e4 }
+              );
+            } else {
+              EducationHelper.Logger.debug("当前已是最新版本: v" + currentVersion);
+            }
+          } catch (e) {
+            EducationHelper.Logger.debug("解析远程版本失败", e);
+          }
+        },
+        onerror: function() {
+          EducationHelper.Logger.debug("更新检查请求失败");
+        }
+      });
     } catch (error) {
       EducationHelper.Logger.debug("更新检查跳过", error);
     }
   }
+  const PAGE_MODULE_MAP = [
+    { flag: "isCoursePage", module: "CourseGrabber" },
+    { flag: "isEvaluationPage", module: "Evaluator" },
+    { flag: "isEvaluationListPage", module: "EvaluationList" },
+    { flag: "isScorePage", module: "GpaCalculator" },
+    { flag: "isSchedulePage", module: "ScheduleEnhancer" },
+    { flag: "isPlanPage", module: "PlanCompletion" },
+    { flag: "isHomePage", module: "Homepage" }
+  ];
   function initModulesByPageType() {
     const config = EducationHelper.Config;
-    if (config.pageType.isCoursePage) {
-      EducationHelper.UI.elements.content.innerHTML = EducationHelper.CourseGrabber.generateUI();
+    const matched = PAGE_MODULE_MAP.find(({ flag }) => config.pageType[flag]);
+    if (matched) {
+      const mod = EducationHelper[matched.module];
+      EducationHelper.UI.elements.content.innerHTML = mod.generateUI();
       EducationHelper.UI.syncViewportConstraints();
-      EducationHelper.CourseGrabber.bindEvents();
-      EducationHelper.CourseGrabber.init();
-    } else if (config.pageType.isEvaluationPage) {
-      EducationHelper.UI.elements.content.innerHTML = EducationHelper.Evaluator.generateUI();
-      EducationHelper.UI.syncViewportConstraints();
-      EducationHelper.Evaluator.bindEvents();
-      EducationHelper.Evaluator.init();
-    } else if (config.pageType.isEvaluationListPage) {
-      EducationHelper.UI.elements.content.innerHTML = EducationHelper.EvaluationList.generateUI();
-      EducationHelper.UI.syncViewportConstraints();
-      EducationHelper.EvaluationList.bindEvents();
-      EducationHelper.EvaluationList.init();
-    } else if (config.pageType.isScorePage) {
-      EducationHelper.UI.elements.content.innerHTML = EducationHelper.GpaCalculator.generateUI();
-      EducationHelper.UI.syncViewportConstraints();
-      EducationHelper.GpaCalculator.bindEvents();
-      EducationHelper.GpaCalculator.init();
-    } else if (config.pageType.isSchedulePage) {
-      EducationHelper.UI.elements.content.innerHTML = EducationHelper.ScheduleEnhancer.generateUI();
-      EducationHelper.UI.syncViewportConstraints();
-      EducationHelper.ScheduleEnhancer.bindEvents();
-      EducationHelper.ScheduleEnhancer.init();
-    } else if (config.pageType.isPlanPage) {
-      EducationHelper.UI.elements.content.innerHTML = EducationHelper.PlanCompletion.generateUI();
-      EducationHelper.UI.syncViewportConstraints();
-      EducationHelper.PlanCompletion.bindEvents();
-      EducationHelper.PlanCompletion.init();
-    } else if (config.pageType.isHomePage) {
-      EducationHelper.UI.elements.content.innerHTML = EducationHelper.Homepage.generateUI();
-      EducationHelper.UI.syncViewportConstraints();
-      EducationHelper.Homepage.bindEvents();
-      EducationHelper.Homepage.init();
+      mod.bindEvents();
+      mod.init();
     } else {
       EducationHelper.UI.elements.content.innerHTML = `
             <div style="text-align: center; padding: 20px;">

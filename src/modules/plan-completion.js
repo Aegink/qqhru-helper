@@ -4,69 +4,107 @@ EducationHelper.PlanCompletion = {
     _degradeWarning: '',
     _data: null,
 
+    // 从文档中解析培养方案摘要信息（Homepage 也会复用）
+    _parseSummary: function(doc) {
+        var summary = {};
+        var sel = EducationHelper.Config.selectors;
+        var tabOne = doc.querySelector(sel.planTabOne);
+        if (!tabOne) return summary;
+
+        tabOne.querySelectorAll(sel.planInfobox).forEach(function(box) {
+            var numEl = box.querySelector(sel.planInfoboxNum);
+            var labelEl = box.querySelector(sel.planInfoboxLabel);
+            if (numEl && labelEl) {
+                summary[labelEl.textContent.trim()] = numEl.textContent.trim();
+            }
+            var percentEl = box.querySelector(sel.planInfoboxPercent);
+            var pctLabel = box.querySelector(sel.planInfoboxPercentLabel);
+            if (percentEl && pctLabel) {
+                summary[pctLabel.textContent.trim()] = percentEl.textContent.trim();
+            }
+        });
+
+        tabOne.querySelectorAll(sel.planInfoboxSmall).forEach(function(box) {
+            var numEl = box.querySelector(sel.planInfoboxNum);
+            var labelEls = box.querySelectorAll(sel.planInfoboxLabel);
+            var percentEl = box.querySelector(sel.planInfoboxPercent);
+            if (numEl && labelEls.length > 0) {
+                var label = Array.from(labelEls).map(function(el) { return el.textContent.trim(); }).join('');
+                summary[label] = numEl.textContent.trim();
+            }
+            if (percentEl && labelEls.length > 0) {
+                var pLabel = Array.from(labelEls).map(function(el) { return el.textContent.trim(); }).join('');
+                summary[pLabel] = percentEl.textContent.trim();
+            }
+        });
+
+        return summary;
+    },
+
+    // 从单个课组节点解析基础信息（Homepage 也会复用）
+    _parseGroupNode: function(span) {
+        var pat = EducationHelper.Config.patterns;
+        var html = span.innerHTML;
+        var text = span.textContent.trim();
+        if (text.indexOf(pat.groupKeyword) === -1) return null;
+
+        var isCompleted = html.indexOf(pat.completedIcon) !== -1;
+        var nameM = text.match(pat.groupName);
+        var minM = text.match(pat.minCredit);
+        var passM = text.match(pat.passedCredit);
+        var failM = text.match(pat.failedCourses);
+        var missM = text.match(pat.missingCourses);
+
+        return {
+            name: nameM ? nameM[1].trim() : text,
+            completed: isCompleted,
+            minCredit: minM ? parseFloat(minM[1]) : 0,
+            passedCredit: passM ? parseFloat(passM[1]) : 0,
+            failedCourses: failM ? parseInt(failM[1]) : 0,
+            missingCourses: missM ? parseInt(missM[1]) : 0,
+        };
+    },
+
+    // 从 HTML 原文中正则提取课组（DOM 无节点时的兜底，Homepage 也会复用）
+    _parseGroupsFromHtml: function(html) {
+        var self = this;
+        var pat = EducationHelper.Config.patterns;
+        var groups = [];
+        var nameBlockRegex = /"name"\s*:\s*"((?:[^"\\]|\\[\s\S])*)"/g;
+        var nameMatch;
+        while ((nameMatch = nameBlockRegex.exec(html)) !== null) {
+            if (nameMatch[1].indexOf(pat.groupKeyword) !== -1) {
+                var raw = nameMatch[1];
+                var decoded = raw.replace(/\\(.)/g, '$1');
+                var text = decoded.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim();
+                var g = self._parseGroupNode({ innerHTML: decoded, textContent: text });
+                if (g) groups.push(g);
+            }
+        }
+        return groups;
+    },
+
     // 从页面 DOM 抓取培养方案数据
     scrapeData: function() {
         this._degradeWarning = '';
         var data = { summary: {}, groups: [] };
 
+        data.summary = this._parseSummary(document);
+
         var sel = EducationHelper.Config.selectors;
-        var pat = EducationHelper.Config.patterns;
-        var tabOne = document.querySelector(sel.planTabOne);
-        if (tabOne) {
-            tabOne.querySelectorAll(sel.planInfobox).forEach(function(box) {
-                var numEl = box.querySelector(sel.planInfoboxNum);
-                var labelEl = box.querySelector(sel.planInfoboxLabel);
-                if (numEl && labelEl) {
-                    data.summary[labelEl.textContent.trim()] = numEl.textContent.trim();
-                }
-                var percentEl = box.querySelector(sel.planInfoboxPercent);
-                var pctLabel = box.querySelector(sel.planInfoboxPercentLabel);
-                if (percentEl && pctLabel) {
-                    data.summary[pctLabel.textContent.trim()] = percentEl.textContent.trim();
-                }
-            });
-
-            tabOne.querySelectorAll(sel.planInfoboxSmall).forEach(function(box) {
-                var numEl = box.querySelector(sel.planInfoboxNum);
-                var labelEls = box.querySelectorAll(sel.planInfoboxLabel);
-                var percentEl = box.querySelector(sel.planInfoboxPercent);
-                if (numEl && labelEls.length > 0) {
-                    var label = Array.from(labelEls).map(function(el) { return el.textContent.trim(); }).join('');
-                    data.summary[label] = numEl.textContent.trim();
-                }
-                if (percentEl && labelEls.length > 0) {
-                    var pLabel = Array.from(labelEls).map(function(el) { return el.textContent.trim(); }).join('');
-                    data.summary[pLabel] = percentEl.textContent.trim();
-                }
-            });
-        }
-
+        var self = this;
         var treeNodes = document.querySelectorAll(sel.planTreeRootNodes);
         treeNodes.forEach(function(span) {
-            var html = span.innerHTML;
-            var text = span.textContent.trim();
-            var isCompleted = html.indexOf(pat.completedIcon) !== -1;
-
-            var nameMatch = text.match(pat.groupName);
-            var name = nameMatch ? nameMatch[1].trim() : text;
-
-            var minCreditMatch = text.match(pat.minCredit);
-            var passedCreditMatch = text.match(pat.passedCredit);
-            var totalCourseMatch = text.match(/已修课程门数[：:]?(\d+)/);
-            var passedCourseMatch = text.match(/已及格课程门数[：:]?(\d+)/);
-            var failedCourseMatch = text.match(pat.failedCourses);
-            var missingMatch = text.match(pat.missingCourses);
-
-            data.groups.push({
-                name: name,
-                completed: isCompleted,
-                minCredit: minCreditMatch ? parseFloat(minCreditMatch[1]) : 0,
-                passedCredit: passedCreditMatch ? parseFloat(passedCreditMatch[1]) : 0,
-                totalCourses: totalCourseMatch ? parseInt(totalCourseMatch[1]) : 0,
-                passedCourses: passedCourseMatch ? parseInt(passedCourseMatch[1]) : 0,
-                failedCourses: failedCourseMatch ? parseInt(failedCourseMatch[1]) : 0,
-                missingCourses: missingMatch ? parseInt(missingMatch[1]) : 0,
-            });
+            var g = self._parseGroupNode(span);
+            if (g) {
+                // 补充 plan-completion 独有的额外字段
+                var text = span.textContent.trim();
+                var totalCourseMatch = text.match(/已修课程门数[：:]?(\d+)/);
+                var passedCourseMatch = text.match(/已及格课程门数[：:]?(\d+)/);
+                g.totalCourses = totalCourseMatch ? parseInt(totalCourseMatch[1]) : 0;
+                g.passedCourses = passedCourseMatch ? parseInt(passedCourseMatch[1]) : 0;
+                data.groups.push(g);
+            }
         });
 
         if (data.groups.length === 0) {

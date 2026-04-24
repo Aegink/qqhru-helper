@@ -176,47 +176,30 @@ EducationHelper.Config = {
     // 从localStorage加载设置
     loadSavedSettings: function() {
         try {
-            const storedSettings = EducationHelper.Storage.get('settings', {});
-            if (storedSettings.autoMode === true) {
+            const stored = EducationHelper.Storage.get('settings', {});
+
+            // autoMode 特殊处理（有日志输出）
+            if (stored.autoMode === true) {
                 this.state.autoMode = true;
                 console.log('[检测] 从localStorage检测到全自动模式已启用');
             }
 
-            if (typeof storedSettings.autoClickEvaluationEnabled === 'boolean') {
-                this.state.autoClickEvaluationEnabled = storedSettings.autoClickEvaluationEnabled;
-            }
+            // 布尔类型字段批量恢复
+            [
+                [this.state, 'autoClickEvaluationEnabled'],
+                [this.state, 'autoSubmitEnabled'],
+                [this.state, 'dryRunMode'],
+                [this.state, 'debugMode'],
+                [this.state, 'uiFollowPage'],
+                [this.content, 'useRandomTemplate'],
+            ].forEach(([target, key]) => {
+                if (typeof stored[key] === 'boolean') target[key] = stored[key];
+            });
 
-            if (typeof storedSettings.autoSubmitEnabled === 'boolean') {
-                this.state.autoSubmitEnabled = storedSettings.autoSubmitEnabled;
-            }
-
-            if (typeof storedSettings.dryRunMode === 'boolean') {
-                this.state.dryRunMode = storedSettings.dryRunMode;
-            }
-
-            if (typeof storedSettings.debugMode === 'boolean') {
-                this.state.debugMode = storedSettings.debugMode;
-            }
-
-            if (typeof storedSettings.uiFollowPage === 'boolean') {
-                this.state.uiFollowPage = storedSettings.uiFollowPage;
-            }
-
-            if (storedSettings.panelPosition) {
-                this.state.panelPosition = storedSettings.panelPosition;
-            }
-
-            if (storedSettings.evaluationComment) {
-                this.content.evaluationComment = storedSettings.evaluationComment;
-            }
-
-            if (typeof storedSettings.useRandomTemplate === 'boolean') {
-                this.content.useRandomTemplate = storedSettings.useRandomTemplate;
-            }
-
-            if (storedSettings.selectedOption) {
-                this.state.selectedOption = storedSettings.selectedOption;
-            }
+            // 非布尔类型字段
+            if (stored.panelPosition) this.state.panelPosition = stored.panelPosition;
+            if (stored.evaluationComment) this.content.evaluationComment = stored.evaluationComment;
+            if (stored.selectedOption) this.state.selectedOption = stored.selectedOption;
         } catch (e) {
             console.warn("[警告] 读取设置失败:", e);
         }

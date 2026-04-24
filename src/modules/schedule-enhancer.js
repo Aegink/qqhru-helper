@@ -4,7 +4,8 @@ EducationHelper.ScheduleEnhancer = {
     _degradeWarning: '',
 
     // 多选择器降级查找课程 div
-    _findCourseDivs: function() {
+    _findCourseDivs: function(root) {
+        root = root || document;
         const selectors = [
             '#courseTableBody .class_div',
             '.table-course-detail .class_div',
@@ -12,7 +13,7 @@ EducationHelper.ScheduleEnhancer = {
             '.class_div',
         ];
         for (const sel of selectors) {
-            const found = document.querySelectorAll(sel);
+            const found = root.querySelectorAll(sel);
             if (found.length > 0) {
                 EducationHelper.Logger.debug('课表课程块匹配选择器: ' + sel + '，共 ' + found.length + ' 个');
                 return found;
@@ -66,9 +67,9 @@ EducationHelper.ScheduleEnhancer = {
         return { name, codeInfo, teacher, weeks, periods, location, weekday, period };
     },
 
-    parseCourses: function() {
+    parseCourses: function(root) {
         this._degradeWarning = '';
-        const divs = this._findCourseDivs();
+        const divs = this._findCourseDivs(root);
         if (!divs) {
             this._degradeWarning = '⚠️ 未找到课表课程元素。页面结构可能已更新，请联系脚本开发者。';
             EducationHelper.Logger.error('课表选择器全部失败');

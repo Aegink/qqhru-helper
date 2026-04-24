@@ -125,15 +125,59 @@ function registerKeyboardShortcuts() {
 // ================================================================
 // 8. 版本更新检查
 // ================================================================
+function compareVersions(a, b) {
+    const pa = a.split('.').map(Number);
+    const pb = b.split('.').map(Number);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+        const na = pa[i] || 0;
+        const nb = pb[i] || 0;
+        if (na > nb) return 1;
+        if (na < nb) return -1;
+    }
+    return 0;
+}
+
 function checkForUpdate() {
     try {
-        const currentVersion = '2.7.1';
+        const currentVersion = __APP_VERSION__;
         const lastCheckKey = 'lastUpdateCheck';
         const lastCheck = EducationHelper.Storage.get(lastCheckKey, 0);
         const now = Date.now();
         if (now - lastCheck < 86400000) return;
         EducationHelper.Storage.set(lastCheckKey, now);
         EducationHelper.Logger.debug('检查更新中...');
+
+        if (typeof GM_xmlhttpRequest !== 'function') {
+            EducationHelper.Logger.debug('GM_xmlhttpRequest 不可用，跳过更新检查');
+            return;
+        }
+
+        GM_xmlhttpRequest({
+            method: 'GET',
+            url: 'https://scriptcat.org/scripts/code/3312/%E9%BD%90%E5%A4%A7%E6%95%99%E5%8A%A1%E5%8A%A9%E6%89%8B.user.js',
+            headers: { 'Cache-Control': 'no-cache' },
+            onload: function(response) {
+                try {
+                    const match = response.responseText.match(/@version\s+(\S+)/);
+                    if (!match) return;
+                    const remoteVersion = match[1];
+                    if (compareVersions(remoteVersion, currentVersion) > 0) {
+                        EducationHelper.Logger.info('发现新版本: v' + remoteVersion);
+                        EducationHelper.Notification.send('发现新版本',
+                            '当前 v' + currentVersion + ' → 最新 v' + remoteVersion,
+                            { timeout: 10000 }
+                        );
+                    } else {
+                        EducationHelper.Logger.debug('当前已是最新版本: v' + currentVersion);
+                    }
+                } catch (e) {
+                    EducationHelper.Logger.debug('解析远程版本失败', e);
+                }
+            },
+            onerror: function() {
+                EducationHelper.Logger.debug('更新检查请求失败');
+            }
+        });
     } catch (error) {
         EducationHelper.Logger.debug('更新检查跳过', error);
     }
@@ -142,52 +186,27 @@ function checkForUpdate() {
 // ================================================================
 // 9. 根据页面类型初始化模块
 // ================================================================
+const PAGE_MODULE_MAP = [
+    { flag: 'isCoursePage',         module: 'CourseGrabber' },
+    { flag: 'isEvaluationPage',     module: 'Evaluator' },
+    { flag: 'isEvaluationListPage', module: 'EvaluationList' },
+    { flag: 'isScorePage',          module: 'GpaCalculator' },
+    { flag: 'isSchedulePage',       module: 'ScheduleEnhancer' },
+    { flag: 'isPlanPage',           module: 'PlanCompletion' },
+    { flag: 'isHomePage',           module: 'Homepage' },
+];
+
 function initModulesByPageType() {
     const config = EducationHelper.Config;
+    const matched = PAGE_MODULE_MAP.find(({ flag }) => config.pageType[flag]);
 
-    if (config.pageType.isCoursePage) {
-        EducationHelper.UI.elements.content.innerHTML = EducationHelper.CourseGrabber.generateUI();
+    if (matched) {
+        const mod = EducationHelper[matched.module];
+        EducationHelper.UI.elements.content.innerHTML = mod.generateUI();
         EducationHelper.UI.syncViewportConstraints();
-        EducationHelper.CourseGrabber.bindEvents();
-        EducationHelper.CourseGrabber.init();
-    }
-    else if (config.pageType.isEvaluationPage) {
-        EducationHelper.UI.elements.content.innerHTML = EducationHelper.Evaluator.generateUI();
-        EducationHelper.UI.syncViewportConstraints();
-        EducationHelper.Evaluator.bindEvents();
-        EducationHelper.Evaluator.init();
-    }
-    else if (config.pageType.isEvaluationListPage) {
-        EducationHelper.UI.elements.content.innerHTML = EducationHelper.EvaluationList.generateUI();
-        EducationHelper.UI.syncViewportConstraints();
-        EducationHelper.EvaluationList.bindEvents();
-        EducationHelper.EvaluationList.init();
-    }
-    else if (config.pageType.isScorePage) {
-        EducationHelper.UI.elements.content.innerHTML = EducationHelper.GpaCalculator.generateUI();
-        EducationHelper.UI.syncViewportConstraints();
-        EducationHelper.GpaCalculator.bindEvents();
-        EducationHelper.GpaCalculator.init();
-    }
-    else if (config.pageType.isSchedulePage) {
-        EducationHelper.UI.elements.content.innerHTML = EducationHelper.ScheduleEnhancer.generateUI();
-        EducationHelper.UI.syncViewportConstraints();
-        EducationHelper.ScheduleEnhancer.bindEvents();
-        EducationHelper.ScheduleEnhancer.init();
-    }
-    else if (config.pageType.isPlanPage) {
-        EducationHelper.UI.elements.content.innerHTML = EducationHelper.PlanCompletion.generateUI();
-        EducationHelper.UI.syncViewportConstraints();
-        EducationHelper.PlanCompletion.bindEvents();
-        EducationHelper.PlanCompletion.init();
-    }
-    else if (config.pageType.isHomePage) {
-        EducationHelper.UI.elements.content.innerHTML = EducationHelper.Homepage.generateUI();
-        EducationHelper.UI.syncViewportConstraints();
-        EducationHelper.Homepage.bindEvents();
-        EducationHelper.Homepage.init();
-    }
-    else {
+        mod.bindEvents();
+        mod.init();
+    } else {
         EducationHelper.UI.elements.content.innerHTML = `
             <div style="text-align: center; padding: 20px;">
                 <p>当前页面不支持本助手功能</p>

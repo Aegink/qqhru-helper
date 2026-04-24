@@ -111,7 +111,10 @@ EducationHelper.UI = {
             + 'max-height: 180px;'
             + 'display:' + (cfg.state.debugMode ? 'block' : 'none') + ';'
             + 'background: #F8FAFC; border: 1px solid #DEE2E6; margin: 0 10px 10px;">'
-            + '<div class="ui-panel-title" style="color: #6C757D;">调试信息</div>'
+            + '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">'
+            + '<div class="ui-panel-title" style="color: #6C757D; margin-bottom:0;">调试信息</div>'
+            + '<button id="exportLogs" style="font-size:11px; padding:2px 8px; border-radius:6px; border:1px solid var(--helper-border); background:var(--helper-surface); color:var(--helper-muted); cursor:pointer;">导出日志</button>'
+            + '</div>'
             + '<div id="debugContent" style="font-size:13px; color:#6C757D; font-family:monospace; line-height:1.4;">'
             + '<div style="padding: 8px 0; color: #166534;">调试模式已启用</div>'
             + '</div></div>'
@@ -248,6 +251,27 @@ EducationHelper.UI = {
                 event.target.value = '';
             });
         }
+
+        var exportLogsEl = document.getElementById('exportLogs');
+        if (exportLogsEl) {
+            exportLogsEl.addEventListener('click', function() {
+                var debugContent = document.getElementById('debugContent');
+                var logText = debugContent ? debugContent.innerText : '无日志内容';
+                var header = '齐大教务助手 调试日志\n'
+                    + '导出时间: ' + new Date().toLocaleString() + '\n'
+                    + '页面URL: ' + window.location.href + '\n'
+                    + '版本: ' + (typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '未知') + '\n'
+                    + '========================================\n\n';
+                var blob = new Blob([header + logText], { type: 'text/plain;charset=utf-8' });
+                var url = URL.createObjectURL(blob);
+                var a = document.createElement('a');
+                a.href = url;
+                a.download = '齐大教务助手_日志_' + new Date().toISOString().slice(0, 10) + '.txt';
+                a.click();
+                URL.revokeObjectURL(url);
+                EducationHelper.UI.showMessage('日志已导出', 'success', 2000);
+            });
+        }
     },
 
     // 创建UI界面
@@ -265,19 +289,12 @@ EducationHelper.UI = {
 
         this.elements.container = document.createElement('div');
         this.elements.container.id = 'qqhruHelperUI';
+        // width/bg/border/shadow/radius/font/backdrop 由 styles.js !important 规则控制
         this.elements.container.style.position = EducationHelper.Config.state.uiFollowPage ? 'fixed' : 'absolute';
         this.elements.container.style.top = '20px';
         this.elements.container.style.right = '20px';
-        this.elements.container.style.width = '300px';
-        this.elements.container.style.backgroundColor = '#FFFFFF';
-        this.elements.container.style.border = '1px solid #DBE3EC';
         this.elements.container.style.padding = '0';
         this.elements.container.style.zIndex = '9999';
-        this.elements.container.style.boxShadow = '0 10px 24px rgba(15, 23, 42, 0.08)';
-        this.elements.container.style.borderRadius = '14px';
-        this.elements.container.style.fontFamily = '"Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
-        this.elements.container.style.backdropFilter = 'none';
-        this.elements.container.style.webkitBackdropFilter = 'none';
         this.elements.container.style.overflow = 'hidden';
 
         if (EducationHelper.Config.state.panelPosition) {
